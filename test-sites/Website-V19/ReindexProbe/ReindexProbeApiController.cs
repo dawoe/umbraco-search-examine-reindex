@@ -49,7 +49,23 @@ public sealed class ReindexProbeApiController : ManagementApiControllerBase
     [ProducesResponseType<ReindexProbeRebuildsModel>(StatusCodes.Status200OK)]
     public IActionResult GetCompletedRebuilds(string indexAlias)
         => this.Ok(new ReindexProbeRebuildsModel(this.state.GetCompletedRebuilds(indexAlias)));
+
+    /// <summary>
+    /// Gets how often the probe indexer has collected index values for the content item.
+    /// </summary>
+    /// <param name="contentKey">The content key.</param>
+    /// <returns>The count.</returns>
+    [HttpGet("indexer-calls/{contentKey:guid}")]
+    [ProducesResponseType<ReindexProbeIndexerCallsModel>(StatusCodes.Status200OK)]
+    public IActionResult GetIndexerCalls(Guid contentKey)
+        => this.Ok(new ReindexProbeIndexerCallsModel(this.state.GetIndexerCalls(contentKey)));
 }
+
+/// <summary>
+/// Response of <see cref="ReindexProbeApiController.GetIndexerCalls"/>.
+/// </summary>
+/// <param name="Calls">The number of indexer calls.</param>
+public sealed record ReindexProbeIndexerCallsModel(int Calls);
 
 /// <summary>
 /// Request body for <see cref="ReindexProbeApiController.SetValue"/>.

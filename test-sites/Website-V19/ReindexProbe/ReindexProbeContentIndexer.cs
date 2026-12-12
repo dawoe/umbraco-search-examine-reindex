@@ -24,8 +24,11 @@ public sealed class ReindexProbeContentIndexer : IContentIndexer
 
     /// <inheritdoc />
     public Task<IEnumerable<IndexField>> GetIndexFieldsAsync(IContentBase content, string?[] cultures, bool published, CancellationToken cancellationToken)
-        => Task.FromResult<IEnumerable<IndexField>>(
+    {
+        this.state.RecordIndexerCall(content.Key);
+        return Task.FromResult<IEnumerable<IndexField>>(
         [
             new IndexField(FieldName, new IndexValue { Keywords = [this.state.Value] }, null, null),
         ]);
+    }
 }

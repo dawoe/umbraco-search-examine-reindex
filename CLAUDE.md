@@ -160,8 +160,11 @@ npm run test:e2e
   background task's token.
 - The E2E freshness spec relies on test-site-only plumbing in `test-sites/Website-V19/ReindexProbe`:
   an `IContentIndexer` writing a `reindexProbe` field, `PUT /umbraco/reindex-probe/api/v1/value` to
-  change it, and `GET /umbraco/reindex-probe/api/v1/rebuilds/{indexAlias}` counting
-  `IndexRebuildCompletedNotification`s. It reads indexed values through the Examine provider's
+  change it, `GET /umbraco/reindex-probe/api/v1/rebuilds/{indexAlias}` counting
+  `IndexRebuildCompletedNotification`s, and `GET /umbraco/reindex-probe/api/v1/indexer-calls/{key}`
+  counting how often the indexer collected values for a document. The premise canary uses that
+  count (a cache-served rebuild never calls indexers) rather than reading the index, because
+  `IndexRebuildCompletedNotification` fires before Examine's asynchronous commit. It reads indexed values through the Examine provider's
   `GET /umbraco/examine/api/v1/{indexAlias}/document/{key}` and triggers the built-in rebuild with
   `PUT /umbraco/management/api/v1/search/rebuild?indexAlias=...`. The probe value is per-process
   state; a site restart resets it.

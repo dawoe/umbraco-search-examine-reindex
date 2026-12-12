@@ -5,8 +5,9 @@ import { confirmModalButton, openReindexConfirmModal, openWorkspace, startReinde
 // Proves that a reindex picks up fresh index values, which Umbraco Search's built-in Rebuild does
 // not (it repopulates from its database cache of index values). The Website-V19 test site carries a
 // test-only "reindex probe": a content indexer that writes the current probe value into a
-// `reindexProbe` field of every document, plus an API to change that value and to count completed
-// built-in rebuilds. See test-sites/Website-V19/ReindexProbe.
+// `reindexProbe` field of every document and counts how often it is called per document, plus an
+// API to change that value and to read the counts of indexer calls and completed built-in rebuilds.
+// See test-sites/Website-V19/ReindexProbe.
 
 const PUBLISHED_ALIAS = 'Umb_PublishedContent';
 const DRAFT_ALIAS = 'Umb_Content';
@@ -26,6 +27,14 @@ async function completedRebuilds(umbracoApi: ApiHelpers, baseURL: string, indexA
   const response = await umbracoApi.get(baseURL + `/umbraco/reindex-probe/api/v1/rebuilds/${indexAlias}`);
   expect(response.ok()).toBeTruthy();
   return ((await response.json()) as { completed: number }).completed;
+}
+
+// How often the probe indexer has collected index values for the document. A value served from
+// Umbraco Search's cache of index values never reaches the indexer, so this does not move.
+async function indexerCalls(umbracoApi: ApiHelpers, baseURL: string, documentKey: string): Promise<number> {
+  const response = await umbracoApi.get(baseURL + `/umbraco/reindex-probe/api/v1/indexer-calls/${documentKey}`);
+  expect(response.ok()).toBeTruthy();
+  return ((await response.json()) as { calls: number }).calls;
 }
 
 // Reads the probe field straight from the Examine index, through the Examine provider's own
@@ -84,9 +93,13 @@ test.describe('Reindex freshness', () => {
     await expect.poll(published, { timeout: VALUE_TIMEOUT }).toBe(before);
 
     // 2. Canary for the package's premise: the built-in Rebuild repopulates from the cache, so it
-    //    keeps the old value.
+    //    never asks the indexers for values. This counts indexer calls rather than reading the
+    //    index: IndexRebuildCompletedNotification fires before Examine commits asynchronously, so a
+    //    read at that moment can see an empty or not-yet-reset index. Data collection, by contrast,
+    //    is finished by then.
     const after = `after-${run}`;
     await setProbe(umbracoApi, baseURL!, after);
+    const callsBeforeRebuild = await indexerCalls(umbracoApi, baseURL!, documentKey);
     const rebuildsBefore = await completedRebuilds(umbracoApi, baseURL!, PUBLISHED_ALIAS);
     const rebuild = await umbracoApi.put(
       baseURL + `/umbraco/management/api/v1/search/rebuild?indexAlias=${PUBLISHED_ALIAS}`,
@@ -96,13 +109,15 @@ test.describe('Reindex freshness', () => {
       .poll(() => completedRebuilds(umbracoApi, baseURL!, PUBLISHED_ALIAS), { timeout: VALUE_TIMEOUT })
       .toBeGreaterThan(rebuildsBefore);
     expect(
-      await published(),
+      await indexerCalls(umbracoApi, baseURL!, documentKey),
       "Umbraco's built-in Rebuild now refreshes index values; this package may be obsolete.",
-    ).toBe(before);
+    ).toBe(callsBeforeRebuild);
+    await expect.poll(published, { timeout: VALUE_TIMEOUT }).toBe(before);
 
-    // 3. A reindex picks up the new value.
+    // 3. A reindex picks up the new value, by asking the indexers again.
     await reindexThroughDetailBox();
     await expect.poll(published, { timeout: VALUE_TIMEOUT }).toBe(after);
+    expect(await indexerCalls(umbracoApi, baseURL!, documentKey)).toBeGreaterThan(callsBeforeRebuild);
 
     // 4. So does a reindex of the draft index.
     await startReindex(umbracoApi, baseURL!, DRAFT_ALIAS, false);
