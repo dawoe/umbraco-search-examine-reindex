@@ -6,9 +6,8 @@ import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { umbConfirmModal } from '@umbraco-cms/backoffice/modal';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
 import { UmbApiError } from '@umbraco-cms/backoffice/resources';
+import { UMB_SEARCH_CONTEXT, UMB_SEARCH_WORKSPACE_CONTEXT } from '@umbraco-cms/backoffice/search-management';
 import { UmbTextStyles } from '@umbraco-cms/backoffice/style';
-import { UMB_SEARCH_CONTEXT } from '@umbraco-cms/search/global';
-import { UMB_SEARCH_WORKSPACE_CONTEXT } from '@umbraco-cms/search/settings';
 
 const POLL_INTERVAL_MS = 3000;
 

@@ -32,10 +32,11 @@ content that is already cached. This package flushes that cache and re-collects 
 dotnet add package Umbraco.Community.Search.Examine.Reindex
 ```
 
-Requires Umbraco 18 with Umbraco Search Core and the Examine provider configured.
+Requires Umbraco 19. Umbraco 19 ships Umbraco Search and registers the Examine provider itself, so
+there is nothing else to configure.
 
-Umbraco 17 is supported by the 17.x releases of this package, maintained on the `v17/develop`
-branch.
+Umbraco 18 is supported by the 18.x releases of this package, maintained on the `v18/develop`
+branch. Umbraco 17 is supported by the 17.x releases, maintained on the `v17/develop` branch.
 
 ## Development
 

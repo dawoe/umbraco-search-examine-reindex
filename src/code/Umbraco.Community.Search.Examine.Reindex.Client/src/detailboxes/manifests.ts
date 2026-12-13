@@ -1,5 +1,5 @@
 import ReindexDetailBoxElement from './reindex-detail-box.element.js';
-import type { ManifestSearchIndexDetailBox } from '@umbraco-cms/search/global';
+import type { ManifestSearchIndexDetailBox } from '@umbraco-cms/backoffice/search-management';
 
 const detailBox: ManifestSearchIndexDetailBox = {
   type: 'searchIndexDetailBox',

@@ -7,10 +7,8 @@ using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.HostedServices;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Search.Core.Configuration;
-using Umbraco.Cms.Search.Core.Models.Configuration;
-using Umbraco.Cms.Search.Core.Models.Indexing;
-using Umbraco.Cms.Search.Core.Services.ContentIndexing;
+using Umbraco.Cms.Core.Search.Configuration;
+using Umbraco.Cms.Core.Search.Indexing;
 using Umbraco.Community.Search.Examine.Reindex.Models;
 
 namespace Umbraco.Community.Search.Examine.Reindex.Services;
@@ -118,7 +116,7 @@ internal sealed class IndexContentReindexer : IIndexContentReindexer
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    await this.ProcessBatchAsync(objectType, batch.Items, states, status.RebuildIndex);
+                    await this.ProcessBatchAsync(objectType, batch.Items, states, status.RebuildIndex, cancellationToken);
 
                     totals[objectType] = batch.Total;
                     status = status with
@@ -150,7 +148,7 @@ internal sealed class IndexContentReindexer : IIndexContentReindexer
         }
     }
 
-    private async Task ProcessBatchAsync(UmbracoObjectTypes objectType, IContentBase[] items, ContentState[] states, bool rebuildIndex)
+    private async Task ProcessBatchAsync(UmbracoObjectTypes objectType, IContentBase[] items, ContentState[] states, bool rebuildIndex, CancellationToken cancellationToken)
     {
         if (rebuildIndex)
         {
@@ -161,7 +159,7 @@ internal sealed class IndexContentReindexer : IIndexContentReindexer
 
             foreach (var published in publishedFlags)
             {
-                await this.indexDocumentService.DeleteAsync(keys, published);
+                await this.indexDocumentService.DeleteAsync(keys, published, cancellationToken);
             }
 
             return;

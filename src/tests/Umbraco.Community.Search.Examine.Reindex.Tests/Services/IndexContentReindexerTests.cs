@@ -8,9 +8,8 @@ using Moq;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.HostedServices;
 using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Search.Core.Configuration;
-using Umbraco.Cms.Search.Core.Models.Indexing;
-using Umbraco.Cms.Search.Core.Services.ContentIndexing;
+using Umbraco.Cms.Core.Search.Configuration;
+using Umbraco.Cms.Core.Search.Indexing;
 using Umbraco.Cms.Search.Provider.Examine.Services;
 using Umbraco.Community.Search.Examine.Reindex.Models;
 using Umbraco.Community.Search.Examine.Reindex.Services;
@@ -112,7 +111,7 @@ public class IndexContentReindexerTests
                 ContentState.Published),
             Times.Once);
         this.refresher.Verify(r => r.RefreshContent(It.IsAny<IEnumerable<IContent>>(), ContentState.Draft), Times.Never);
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), It.IsAny<bool>()), Times.Never);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
         this.rebuilder.Verify(r => r.Rebuild(It.IsAny<string>()), Times.Never);
     }
 
@@ -166,11 +165,28 @@ public class IndexContentReindexerTests
 
         sut.Start(PublishedAlias, true);
 
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == document.Key), true), Times.Once);
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), false), Times.Never);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == document.Key), true, It.IsAny<CancellationToken>()), Times.Once);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), false, It.IsAny<CancellationToken>()), Times.Never);
         this.refresher.Verify(r => r.RefreshContent(It.IsAny<IEnumerable<IContent>>(), It.IsAny<ContentState>()), Times.Never);
         this.rebuilder.Verify(r => r.Rebuild(PublishedAlias), Times.Once);
         Assert.That(this.tracker.Get(PublishedAlias).State, Is.EqualTo(ReindexState.Idle));
+    }
+
+    /// <summary>
+    /// The cache flush in rebuild mode runs with the background task's cancellation token.
+    /// </summary>
+    [Test]
+    public void Start_RebuildMode_PassesQueueTokenToCacheDelete()
+    {
+        using var source = new CancellationTokenSource();
+        this.queueToken = source.Token;
+        IContent document = Mock.Of<IContent>(c => c.Published == true && c.Key == Guid.NewGuid());
+        this.SetupBatches(UmbracoObjectTypes.Document, new ContentBatch([document], 1));
+        IndexContentReindexer sut = this.CreateSut();
+
+        sut.Start(PublishedAlias, true);
+
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), true, source.Token), Times.Once);
     }
 
     /// <summary>
@@ -187,9 +203,9 @@ public class IndexContentReindexerTests
 
         sut.Start(DraftAlias, true);
 
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == media.Key), false), Times.Once);
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == member.Key), false), Times.Once);
-        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), true), Times.Never);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == media.Key), false, It.IsAny<CancellationToken>()), Times.Once);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.Is<Guid[]>(keys => keys.Single() == member.Key), false, It.IsAny<CancellationToken>()), Times.Once);
+        this.indexDocumentService.Verify(s => s.DeleteAsync(It.IsAny<Guid[]>(), true, It.IsAny<CancellationToken>()), Times.Never);
     }
 
     /// <summary>
