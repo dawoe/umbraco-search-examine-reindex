@@ -176,8 +176,10 @@ Umbraco Search and the Examine provider itself.
 ### Unit tests
 
 The 25 NUnit tests change only for the namespace moves and the `DeleteAsync` setups/verifies
-(which gain `It.IsAny<CancellationToken>()`). The count stays 25 and no assertion changes
-meaning. Any other test change is a signal that something unintended moved.
+(which gain `It.IsAny<CancellationToken>()`). No existing assertion changes meaning. The
+implementation plan adds one test, checking that the background task's cancellation token reaches
+the cache delete, so the count goes to 26. Any other test change is a signal that something
+unintended moved.
 
 ## Client
 
@@ -318,7 +320,7 @@ the probe value is reset between runs (it is per-process state, so a site restar
 Each step gates the next:
 
 1. `dotnet build` in `src/` succeeds with no analyzer warnings.
-2. `dotnet test` — 25 tests green.
+2. `dotnet test` — 26 tests green.
 3. Client: `npm ci && npm run build` clean.
 4. Website-V19 boots on https://localhost:44310 and installs unattended (run `dotnet clean` in
    the site first if the package's controllers 404 — cold application-part discovery).

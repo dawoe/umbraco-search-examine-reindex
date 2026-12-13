@@ -114,8 +114,8 @@ npm run test:e2e
   '@ts-expect-error' directive` in the generated `client.gen.ts`) is gone under 0.99.0 — that was
   re-tested with TypeScript 5.9.3 installed outside the project's own `^6.0.3` pin, so if a future
   check against the pinned 6.0.3 itself gives a different result, that is a new data point, not a
-  contradiction of this one — but the pin stays at 6.0.3 to match the sibling `Umbraco.Cms.Search`
-  client projects.
+  contradiction of this one — but the pin stays at 6.0.3 to match Umbraco 19's own backoffice client
+  (`src/Umbraco.Web.UI.Client` pins `typescript` 6.0.3 at `release-19.0.0`).
 - `@hey-api/openapi-ts` 0.99 resolves `runtimeConfigPath` relative to `process.cwd()`, not the
   output directory as earlier versions did; that is why `openapi-ts.config.ts` now points it at
   `./src/hey-api.ts`.

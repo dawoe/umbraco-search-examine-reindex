@@ -37,6 +37,7 @@ export async function openReindexConfirmModal(page: Page) {
 export interface StatusBody {
   state: 'Idle' | 'Running' | 'Failed';
   rebuildIndex: boolean;
+  startedAt: string | null;
 }
 
 // The plain Playwright `request` fixture is not authenticated against the backoffice API, so the
@@ -51,6 +52,26 @@ export async function readStatus(umbracoApi: ApiHelpers, baseURL: string, indexA
 export async function waitForIdle(umbracoApi: ApiHelpers, baseURL: string, indexAlias: string) {
   await expect
     .poll(async () => (await readStatus(umbracoApi, baseURL, indexAlias)).state, { timeout: 60_000, intervals: [1000] })
+    .toBe('Idle');
+}
+
+// Waits until a reindex newer than the one that started at `previousStartedAt` has finished. The
+// status keeps its `startedAt` after a run ends, so this cannot mistake an earlier run (or a toast
+// that one left on screen) for the run the caller just started.
+export async function waitForNewRunIdle(
+  umbracoApi: ApiHelpers,
+  baseURL: string,
+  indexAlias: string,
+  previousStartedAt: string | null,
+) {
+  await expect
+    .poll(
+      async () => {
+        const status = await readStatus(umbracoApi, baseURL, indexAlias);
+        return status.startedAt !== previousStartedAt ? status.state : 'NotStarted';
+      },
+      { timeout: 60_000, intervals: [1000] },
+    )
     .toBe('Idle');
 }
 

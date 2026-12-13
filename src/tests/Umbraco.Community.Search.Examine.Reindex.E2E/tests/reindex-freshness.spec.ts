@@ -1,6 +1,14 @@
 import { expect } from '@playwright/test';
 import { type ApiHelpers, test } from '@umbraco-cms/acceptance-test-helpers';
-import { confirmModalButton, openReindexConfirmModal, openWorkspace, startReindex, waitForIdle } from './support/reindex';
+import {
+  confirmModalButton,
+  openReindexConfirmModal,
+  openWorkspace,
+  readStatus,
+  startReindex,
+  waitForIdle,
+  waitForNewRunIdle,
+} from './support/reindex';
 
 // Proves that a reindex picks up fresh index values, which Umbraco Search's built-in Rebuild does
 // not (it repopulates from its database cache of index values). The Website-V19 test site carries a
@@ -77,10 +85,10 @@ test.describe('Reindex freshness', () => {
     const draft = () => indexedProbe(umbracoApi, baseURL!, DRAFT_ALIAS, documentKey);
 
     const reindexThroughDetailBox = async () => {
+      const { startedAt } = await readStatus(umbracoApi, baseURL!, PUBLISHED_ALIAS);
       await openReindexConfirmModal(umbracoUi.page);
       await confirmModalButton(umbracoUi.page, 'Reindex').click();
-      await expect(umbracoUi.page.getByText(/has started\. You can continue working/i).first()).toBeVisible();
-      await waitForIdle(umbracoApi, baseURL!, PUBLISHED_ALIAS);
+      await waitForNewRunIdle(umbracoApi, baseURL!, PUBLISHED_ALIAS, startedAt);
     };
 
     await umbracoUi.goToBackOffice();
@@ -124,12 +132,17 @@ test.describe('Reindex freshness', () => {
     await waitForIdle(umbracoApi, baseURL!, DRAFT_ALIAS);
     await expect.poll(draft, { timeout: VALUE_TIMEOUT }).toBe(after);
 
-    // 5. Reindex with rebuild picks up the new value too.
+    // 5. Reindex with rebuild picks up the new value too. The rebuild is confirmed through the
+    //    completed-rebuilds counter rather than the "has finished rebuilding" toast, which step 2's
+    //    built-in rebuild may also have left on screen.
     const rebuilt = `rebuild-${run}`;
     await setProbe(umbracoApi, baseURL!, rebuilt);
+    const rebuildsBeforeReindex = await completedRebuilds(umbracoApi, baseURL!, PUBLISHED_ALIAS);
     await umbracoUi.page.getByTestId('search-examine-reindex:toggle-rebuild').click();
     await reindexThroughDetailBox();
-    await expect(umbracoUi.page.getByText(/has finished rebuilding/i).first()).toBeVisible({ timeout: VALUE_TIMEOUT });
+    await expect
+      .poll(() => completedRebuilds(umbracoApi, baseURL!, PUBLISHED_ALIAS), { timeout: VALUE_TIMEOUT })
+      .toBeGreaterThan(rebuildsBeforeReindex);
     await expect.poll(published, { timeout: VALUE_TIMEOUT }).toBe(rebuilt);
   });
 });
