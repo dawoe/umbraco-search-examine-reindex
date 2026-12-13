@@ -15,8 +15,7 @@
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "^0.99.0",
-    "@umbraco-cms/backoffice": "^18.0.0",
-    "@umbraco-cms/search": "^18.1.0",
+    "@umbraco-cms/backoffice": "^19.0.0",
     "typescript": "^6.0.3",
     "vite": "^8.2.2"
   }

@@ -20,7 +20,7 @@ public static class UmbracoBuilderExtensions
     /// Adds the services and API of the Umbraco Search Examine reindex package.
     /// </summary>
     /// <remarks>
-    /// Requires <c>AddSearchCore()</c> and <c>AddExamineSearchProvider()</c> to be called by the host.
+    /// Umbraco 19 registers Umbraco Search and the Examine provider itself, so the host does not need to.
     /// This method is idempotent.
     /// </remarks>
     /// <param name="builder">The Umbraco builder.</param>

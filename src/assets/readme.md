@@ -20,15 +20,14 @@ Umbraco backoffice.
 
 ## Installation
 
-Requires Umbraco 18, with Umbraco Search Core and the Examine provider configured. Depends on a
-prerelease of `Umbraco.Cms.Search.Provider.Examine` (`18.1.0-beta.1`).
+Requires Umbraco 19. Umbraco 19 ships Umbraco Search and registers the Examine provider itself.
+For Umbraco 18, use the 18.x releases of this package.
 
 ```
 dotnet add package Umbraco.Community.Search.Examine.Reindex
 ```
 
-The package registers itself through a composer. It requires Umbraco Search Core and the Examine
-provider to be configured (`AddSearchCore()` and `AddExamineSearchProvider()`).
+The package registers itself through a composer. No configuration is needed.
 
 ## Usage
 
